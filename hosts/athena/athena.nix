@@ -108,7 +108,7 @@ in
   services.printing.enable = true;
   # KDE Connect needs its discovery and device-communication ports open.
   programs.kdeconnect.enable = true;
-  programs.firefox.enable = true;
+  programs.brave.enable = true;
 
   # Podman/distrobox need /etc/containers/{registries.conf,policy.json,...}.
   # That whole block is only generated when this module is enabled — otherwise

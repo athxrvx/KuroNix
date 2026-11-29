@@ -2,7 +2,6 @@ import qs.components.misc
 import qs.modules.controlcenter
 import qs.services
 import qs.config
-import qs.modules.music
 import KuroShell
 import Quickshell
 import Quickshell.Io
@@ -102,14 +101,6 @@ Scope {
 
         function open(): void {
             WindowFactory.create();
-        }
-    }
-
-    IpcHandler {
-        target: "music"
-
-        function open(): void {
-            MusicWindowFactory.create(null);
         }
     }
 

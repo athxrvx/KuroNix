@@ -36,7 +36,6 @@ in
     pciutils
     dex
     curl
-    mpc
     gpu-screen-recorder
     grim
     slurp
@@ -120,20 +119,6 @@ in
     Install.WantedBy = [ "graphical-session.target" ];
   };
 
-  services.mpd = {
-    enable = true;
-    musicDirectory = config.home.homeDirectory + "/Music";
-    extraConfig = ''
-      audio_output {
-        type "pipewire"
-        name "Kuro Shell MPD"
-      }
-      follow_outside_symlinks "yes"
-      auto_update "yes"
-    '';
-  };
-
-  xdg.configFile."mpd/mpd.conf".text = config.services.mpd.generatedConfig;
   xdg.configFile."quickshell/shell".source = "${kuroShellFiles}/share/kuro-shell";
 
   systemd.user.services.kuro-shell-lid-lock = {

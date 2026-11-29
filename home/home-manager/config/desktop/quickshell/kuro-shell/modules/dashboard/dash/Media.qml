@@ -10,37 +10,27 @@ Item {
     id: root
 
 
-    readonly property bool useMpd: !Players.active && Mpd.available && !!Mpd.title
-    readonly property bool hasMedia: !!Players.active || useMpd
-    readonly property bool currentPlaying: useMpd ? Mpd.playing : (Players.active?.isPlaying ?? false)
-    readonly property string currentTitle: useMpd ? Mpd.title : (Players.active?.trackTitle || qsTr("No media"))
-    readonly property string currentAlbum: useMpd ? Mpd.album : (Players.active?.trackAlbum || qsTr("Unknown album"))
-    readonly property string currentArtist: useMpd ? Mpd.artist : (Players.active?.trackArtist || qsTr("Unknown artist"))
+    readonly property bool hasMedia: !!Players.active
+    readonly property bool currentPlaying: Players.active?.isPlaying ?? false
+    readonly property string currentTitle: Players.active?.trackTitle || qsTr("No media")
+    readonly property string currentAlbum: Players.active?.trackAlbum || qsTr("Unknown album")
+    readonly property string currentArtist: Players.active?.trackArtist || qsTr("Unknown artist")
     property real playerProgress: {
-        const length = root.useMpd ? Mpd.duration : (Players.active?.length ?? 0);
-        const position = root.useMpd ? Mpd.elapsed : (Players.active?.position ?? 0);
+        const length = Players.active?.length ?? 0;
+        const position = Players.active?.position ?? 0;
         return length > 0 ? position / length : 0;
     }
 
     function previousTrack(): void {
-        if (useMpd)
-            Mpd.run("prev");
-        else
-            Players.active?.previous();
+        Players.active?.previous();
     }
 
     function toggleTrack(): void {
-        if (useMpd)
-            Mpd.run(Mpd.playing ? "pause" : "play");
-        else
-            Players.active?.togglePlaying();
+        Players.active?.togglePlaying();
     }
 
     function nextTrack(): void {
-        if (useMpd)
-            Mpd.run("next");
-        else
-            Players.active?.next();
+        Players.active?.next();
     }
 
     anchors.top: parent.top
@@ -54,11 +44,11 @@ Item {
     }
 
     Timer {
-        running: root.useMpd ? Mpd.playing : (Players.active?.isPlaying ?? false)
+        running: Players.active?.isPlaying ?? false
         interval: Config.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
-        onTriggered: root.useMpd ? Mpd.refresh() : Players.active?.positionChanged()
+        onTriggered: Players.active?.positionChanged()
     }
 
 
@@ -122,7 +112,7 @@ Item {
             anchors.centerIn: parent
 
             grade: 200
-            text: root.useMpd ? "music_note" : "art_track"
+            text: "art_track"
             color: Colours.palette.m3onSurfaceVariant
             font.pointSize: (parent.width * 0.4) || 1
         }
@@ -132,7 +122,7 @@ Item {
 
             anchors.fill: parent
 
-            source: root.useMpd ? "" : (Players.active?.trackArtUrl ?? "")
+            source: Players.active?.trackArtUrl ?? ""
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             sourceSize.width: width
@@ -201,7 +191,7 @@ Item {
 
         Control {
             icon: "skip_previous"
-            canUse: root.useMpd ? !!Mpd.title : (Players.active?.canGoPrevious ?? false)
+            canUse: Players.active?.canGoPrevious ?? false
 
             function onClicked(): void {
                 root.previousTrack();
@@ -210,7 +200,7 @@ Item {
 
         Control {
             icon: root.currentPlaying ? "pause" : "play_arrow"
-            canUse: root.useMpd ? Mpd.available : (Players.active?.canTogglePlaying ?? false)
+            canUse: Players.active?.canTogglePlaying ?? false
 
             function onClicked(): void {
                 root.toggleTrack();
@@ -219,7 +209,7 @@ Item {
 
         Control {
             icon: "skip_next"
-            canUse: root.useMpd ? !!Mpd.title : (Players.active?.canGoNext ?? false)
+            canUse: Players.active?.canGoNext ?? false
 
             function onClicked(): void {
                 root.nextTrack();

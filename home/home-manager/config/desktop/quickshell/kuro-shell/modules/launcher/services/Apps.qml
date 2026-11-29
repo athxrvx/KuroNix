@@ -2,38 +2,13 @@ pragma Singleton
 
 import qs.config
 import qs.utils
-import qs.modules.music
 import Quickshell
 import QtQuick
 
 Searcher {
     id: root
 
-    readonly property var builtInApps: [
-        {
-            id: "kuroShell-music",
-            name: "Music",
-            comment: qsTr("MPD library and YouTube Music search"),
-            genericName: qsTr("Music player"),
-            icon: "multimedia-player",
-            execString: "qs -c shell ipc call music open",
-            command: ["qs", "-c", "shell", "ipc", "call", "music", "open"],
-            categories: ["AudioVideo", "Audio", "Player"],
-            keywords: ["music", "mpd", "youtube", "player"],
-            runInTerminal: false,
-            kuroShellBuiltin: true
-        },
-    ]
-
     function launch(entry: var): void {
-        if (entry?.kuroShellBuiltin || entry?.id === "kuroShell-music") {
-            // Launcher and settings are already inside the same KuroShell
-            // process. Open these through the same Component/createObject
-            // window-factory pattern used by the Settings window, rather than
-            // launching another shell process and hoping its IPC finds us.
-            MusicWindowFactory.create(null);
-            return;
-        }
         // Keep launched apps outside KuroShell's service cgroup. Home Manager
         // activation restarts the shell, and systemd otherwise kills all of
         // its child apps (including Firefox) with it.
@@ -47,14 +22,6 @@ Searcher {
                 command: ["systemd-run", "--user", "--scope", "--collect", "--quiet", "--", ...entry.command],
                 workingDirectory: entry.workingDirectory
             });
-    }
-
-    // Prefer the installed desktop entry when Home Manager has registered it;
-    // keep the in-process entry as a fallback so both apps remain available
-    // even before the desktop database has refreshed.
-    function withBuiltInFallbacks(results: list<var>): list<var> {
-        const ids = results.map(entry => entry.id);
-        return [...results, ...root.builtInApps.filter(app => !ids.includes(app.id))];
     }
 
     function isFavourite(app: var): bool {
@@ -109,7 +76,7 @@ Searcher {
 
             if (!search.startsWith(`${prefix}t `)) {
                 const results = query(search).map(e => e.modelData);
-                return root.applyUserPreferences(withBuiltInFallbacks(results.filter(app => !root.builtInApps.some(builtin => builtin.id === app.id)))
+                return root.applyUserPreferences(results
                     .filter(app => !search.trim() || app.name.toLowerCase().includes(search.trim().toLowerCase())));
             }
         }
@@ -118,7 +85,7 @@ Searcher {
         const results = query(term).map(e => e.modelData);
         if (search.startsWith(`${prefix}t `))
             return root.applyUserPreferences(results.filter(a => a.runInTerminal));
-        return root.applyUserPreferences(withBuiltInFallbacks(results.filter(app => !root.builtInApps.some(builtin => builtin.id === app.id)))
+        return root.applyUserPreferences(results
             .filter(app => !term.trim() || keys.some(key => {
                 const field = key === "desc" ? "comment" : key === "wmClass" ? "startupClass" : key;
                 const value = app[field];

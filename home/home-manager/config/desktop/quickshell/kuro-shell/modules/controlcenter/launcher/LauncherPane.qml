@@ -83,10 +83,7 @@ Item {
 
         path: `${Paths.state}/apps.sqlite`
         favouriteApps: Config.launcher.favouriteApps
-        entries: [
-            ...DesktopEntries.applications.values,
-            ...Apps.builtInApps.filter(app => !DesktopEntries.applications.values.some(entry => entry.id === app.id))
-        ]
+        entries: [...DesktopEntries.applications.values]
     }
 
     property string searchText: ""

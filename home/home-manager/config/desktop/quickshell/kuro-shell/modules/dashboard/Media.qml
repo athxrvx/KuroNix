@@ -21,37 +21,30 @@ Item {
     required property PersistentProperties visibilities
     required property bool active
 
-    readonly property bool useMpd: !Players.active && Mpd.available && !!Mpd.title
-    readonly property bool hasMedia: !!Players.active || useMpd
-    readonly property bool currentPlaying: useMpd ? Mpd.playing : (Players.active?.isPlaying ?? false)
-    readonly property real currentLength: useMpd ? Mpd.duration : (Players.active?.length ?? 0)
-    readonly property real currentPosition: useMpd ? Mpd.elapsed : (Players.active?.position ?? 0)
-    readonly property string currentTitle: useMpd ? Mpd.title : (Players.active?.trackTitle || qsTr("No media"))
-    readonly property string currentAlbum: useMpd ? Mpd.album : (Players.active?.trackAlbum || qsTr("Unknown album"))
-    readonly property string currentArtist: useMpd ? Mpd.artist : (Players.active?.trackArtist || qsTr("Unknown artist"))
+    readonly property bool hasMedia: !!Players.active
+    readonly property bool currentPlaying: Players.active?.isPlaying ?? false
+    readonly property real currentLength: Players.active?.length ?? 0
+    readonly property real currentPosition: Players.active?.position ?? 0
+    readonly property string currentTitle: Players.active?.trackTitle || qsTr("No media")
+    readonly property string currentAlbum: Players.active?.trackAlbum || qsTr("Unknown album")
+    readonly property string currentArtist: Players.active?.trackArtist || qsTr("Unknown artist")
 
     property real playerProgress: {
         return root.currentLength > 0 ? root.currentPosition / root.currentLength : 0;
     }
 
     function toggleCurrentPlayback(): void {
-        if (useMpd)
-            Mpd.run(Mpd.playing ? "pause" : "play");
-        else if (Players.active?.canTogglePlaying)
+        if (Players.active?.canTogglePlaying)
             Players.active.togglePlaying();
     }
 
     function previousTrack(): void {
-        if (useMpd)
-            Mpd.run("prev");
-        else if (Players.active?.canGoPrevious)
+        if (Players.active?.canGoPrevious)
             Players.active.previous();
     }
 
     function nextTrack(): void {
-        if (useMpd)
-            Mpd.run("next");
-        else if (Players.active?.canGoNext)
+        if (Players.active?.canGoNext)
             Players.active.next();
     }
 
@@ -78,11 +71,11 @@ Item {
     }
 
     Timer {
-        running: root.useMpd ? Mpd.playing : (Players.active?.isPlaying ?? false)
+        running: Players.active?.isPlaying ?? false
         interval: Config.dashboard.mediaUpdateInterval
         triggeredOnStart: true
         repeat: true
-        onTriggered: root.useMpd ? Mpd.refresh() : Players.active?.positionChanged()
+        onTriggered: Players.active?.positionChanged()
     }
 
     ServiceRef {
@@ -163,7 +156,7 @@ Item {
             anchors.centerIn: parent
 
             grade: 200
-            text: root.useMpd ? "music_note" : "art_track"
+            text: "art_track"
             color: Colours.palette.m3onSurfaceVariant
             font.pointSize: (parent.width * 0.4) || 1
         }
@@ -173,7 +166,7 @@ Item {
 
             anchors.fill: parent
 
-            source: root.useMpd ? "" : (Players.active?.trackArtUrl ?? "")
+            source: Players.active?.trackArtUrl ?? ""
             asynchronous: true
             fillMode: Image.PreserveAspectCrop
             sourceSize.width: width
@@ -242,7 +235,7 @@ Item {
 
             PlayerControl {
                 icon: "skip_previous"
-                canUse: root.useMpd ? !!Mpd.title : (Players.active?.canGoPrevious ?? false)
+                canUse: Players.active?.canGoPrevious ?? false
 
                 function onClicked(): void {
                     root.previousTrack();
@@ -264,13 +257,13 @@ Item {
 
                 radius: root.currentPlaying ? Appearance.rounding.small : implicitHeight / 2 * Math.min(1, Appearance.rounding.scale)
                 color: {
-                    if (!root.useMpd && !Players.active?.canTogglePlaying)
+                    if (!Players.active?.canTogglePlaying)
                         return Qt.alpha(Colours.palette.m3onSurface, 0.1);
                     return root.currentPlaying ? Colours.palette.m3primary : Colours.palette.m3primaryContainer;
                 }
 
                 StateLayer {
-                    disabled: root.useMpd ? !Mpd.available : !Players.active?.canTogglePlaying
+                    disabled: !Players.active?.canTogglePlaying
                     color: root.currentPlaying ? Colours.palette.m3onPrimary : Colours.palette.m3onPrimaryContainer
 
                     function onClicked(): void {
@@ -289,7 +282,7 @@ Item {
                     fill: 1
                     text: root.currentPlaying ? "pause" : "play_arrow"
                     color: {
-                        if (root.useMpd ? !Mpd.available : !Players.active?.canTogglePlaying)
+                        if (!Players.active?.canTogglePlaying)
                             return Qt.alpha(Colours.palette.m3onSurface, 0.38);
                         return root.currentPlaying ? Colours.palette.m3onPrimary : Colours.palette.m3onPrimaryContainer;
                     }
@@ -303,7 +296,7 @@ Item {
 
             PlayerControl {
                 icon: "skip_next"
-                canUse: root.useMpd ? !!Mpd.title : (Players.active?.canGoNext ?? false)
+                canUse: Players.active?.canGoNext ?? false
 
                 function onClicked(): void {
                     root.nextTrack();
@@ -314,15 +307,13 @@ Item {
         StyledSlider {
             id: slider
 
-            enabled: root.hasMedia && (root.useMpd || (Players.active?.canSeek ?? false))
+            enabled: root.hasMedia && (Players.active?.canSeek ?? false)
             implicitWidth: controls.implicitWidth * 1.5
             implicitHeight: Appearance.padding.md * 3
 
             onMoved: {
                 const active = Players.active;
-                if (root.useMpd)
-                    Mpd.seekTo(value * Mpd.duration);
-                else if (active?.canSeek && active?.positionSupported)
+                if (active?.canSeek && active?.positionSupported)
                     active.position = value * active.length;
             }
 
@@ -339,16 +330,13 @@ Item {
 
                 function onWheel(event: WheelEvent) {
                     const active = Players.active;
-                    if (!root.useMpd && (!active?.canSeek || !active?.positionSupported))
+                    if (!active?.canSeek || !active?.positionSupported)
                         return;
 
                     event.accepted = true;
                     const delta = event.angleDelta.y > 0 ? 10 : -10; // Time 10 seconds
                     Qt.callLater(() => {
-                        if (root.useMpd)
-                            Mpd.seekTo(Math.max(0, Math.min(Mpd.duration, Mpd.elapsed + delta)));
-                        else
-                            active.position = Math.max(0, Math.min(active.length, active.position + delta));
+                        active.position = Math.max(0, Math.min(active.length, active.position + delta));
                     });
                 }
             }
@@ -428,16 +416,11 @@ Item {
                         visible: !!Players.active
                         player: Players.active
                     }
-                    MaterialIcon {
-                        visible: root.useMpd
-                        text: "music_note"
-                        color: Colours.palette.m3primary
-                    }
 
                     StyledText {
                         Layout.fillWidth: true
                         Layout.maximumWidth: playerSelector.implicitWidth - implicitHeight - parent.spacing - Appearance.padding.md * 2
-                        text: Players.active ? Players.getIdentity(Players.active) : root.useMpd ? qsTr("Music · MPD") : qsTr("No players")
+                        text: Players.active ? Players.getIdentity(Players.active) : qsTr("No players")
                         color: root.hasMedia ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
                         elide: Text.ElideRight
                     }

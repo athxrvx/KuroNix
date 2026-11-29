@@ -13,12 +13,6 @@
   services.upower.enable = true;
 
   programs.gpu-screen-recorder.enable = true;
-
-  virtualisation.waydroid = {
-    enable = true;
-    package = pkgs.waydroid-nftables;
-  };
-
   # Local LLM server. Use the CUDA build so Ollama runs on the RTX 4050
   # instead of the iGPU. athena is a PRIME offload laptop, so point the
   # service at the discrete NVIDIA GPU explicitly. The NixOS module already

@@ -20,33 +20,25 @@
     bat
     tokei
 
-    # Language servers and build tools. Heavyweight GUI IDEs and the
-    # Android/Java/Flutter stack are intentionally not installed.
-    nixd
-    python3Packages.python-lsp-server
-    rust-analyzer
-    gopls
+    # Language servers and build tools.
+    gtk3
+    mesa-demos
     clang-tools
-    typescript-language-server
-    bash-language-server
-    vscode-langservers-extracted
-    eslint
-    prettierd
-    stylua
-    nixfmt
-    ruff
-    python3Packages.pytest
-    shellcheck
-    shfmt
-    jq
+    rust-analyzer
     cmake
     ninja
+    jq
+    nixfmt
+
+    # Android dev
+    android-studio
   ];
 
   imports = [
     ../config/development/git.nix
     ../config/development/opencode.nix
     ../config/development/zed.nix
+    ../config/development/android.nix
   ];
 
   programs.neovim = {

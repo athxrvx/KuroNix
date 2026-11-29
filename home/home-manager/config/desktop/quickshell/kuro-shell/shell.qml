@@ -10,7 +10,6 @@ import "modules/areapicker"
 import "modules/lock"
 import "modules/quicktoggles"
 import "modules/webapps"
-import "modules/music"
 import "modules/background"
 import "modules/polkit"
 import qs.modules.controlcenter

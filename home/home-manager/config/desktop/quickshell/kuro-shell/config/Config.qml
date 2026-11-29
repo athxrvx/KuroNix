@@ -104,9 +104,9 @@ Singleton {
 
     function serializeAppearance(): var {
         return {
-            rounding: { scale: 1.0 },
-            spacing: { scale: 1.0 },
-            padding: { scale: 1.0 },
+            rounding: { scale: appearance.rounding.scale },
+            spacing: { scale: appearance.spacing.scale },
+            padding: { scale: appearance.padding.scale },
             font: {
                 family: {
                     sans: appearance.font.family.sans,
@@ -114,10 +114,10 @@ Singleton {
                     material: appearance.font.family.material,
                     clock: appearance.font.family.clock
                 },
-                size: { scale: 1.0 }
+                size: { scale: appearance.font.size.scale }
             },
             anim: {
-                durations: { scale: 1.0 }
+                durations: { scale: appearance.anim.durations.scale }
             },
             transparency: {
                 enabled: appearance.transparency.enabled,
