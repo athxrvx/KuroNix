@@ -67,7 +67,7 @@ Singleton {
             return;
         Quickshell.execDetached([
             "systemd-run", "--user", "--scope", "--collect", "--quiet", "--",
-            "firefox", "--new-window", app.url
+            "brave", "--app=" + app.url
         ]);
     }
 

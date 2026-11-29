@@ -21,9 +21,6 @@ Item {
     property bool recolourLogo: Config.lock.recolourLogo ?? false
     property bool enableFprint: Config.lock.enableFprint ?? true
     property int maxFprintTries: Config.lock.maxFprintTries ?? 3
-    property int centerWidth: Config.lock.sizes.centerWidth ?? 600
-    property real heightMult: Config.lock.sizes.heightMult ?? 0.7
-    property real ratio: Config.lock.sizes.ratio ?? (16 / 9)
 
     anchors.fill: parent
 
@@ -31,9 +28,6 @@ Item {
         Config.lock.recolourLogo = root.recolourLogo;
         Config.lock.enableFprint = root.enableFprint;
         Config.lock.maxFprintTries = root.maxFprintTries;
-        Config.lock.sizes.centerWidth = root.centerWidth;
-        Config.lock.sizes.heightMult = root.heightMult;
-        Config.lock.sizes.ratio = root.ratio;
         Config.markDirty("lock");
     }
 
@@ -90,7 +84,7 @@ Item {
                 spacing: Appearance.spacing.sm
 
                 readonly property var rootPane: lockFlickable.rootPane
-                readonly property bool allExpanded: layoutSection.expanded && authSection.expanded && sizingSection.expanded
+                readonly property bool allExpanded: layoutSection.expanded && authSection.expanded
 
                 RowLayout {
                     spacing: Appearance.spacing.md
@@ -114,7 +108,6 @@ Item {
                             const expand = !lockLayout.allExpanded;
                             layoutSection.expanded = expand;
                             authSection.expanded = expand;
-                            sizingSection.expanded = expand;
                         }
                     }
                 }
@@ -187,73 +180,6 @@ Item {
                     }
                 }
 
-                CollapsibleSection {
-                    id: sizingSection
-
-                    title: qsTr("Dimensions")
-                    description: qsTr("Size and proportions of the lock screen panel on your display")
-                    expanded: true
-                    showBackground: true
-
-                    SectionContainer {
-                        contentSpacing: Appearance.spacing.lg
-
-                        SliderInput {
-                            Layout.fillWidth: true
-
-                            label: qsTr("Center panel width")
-                            value: root.centerWidth
-                            from: 300
-                            to: 1200
-                            stepSize: 50
-                            suffix: "px"
-                            validator: IntValidator { bottom: 300; top: 1200 }
-                            formatValueFunction: val => Math.round(val).toString()
-                            parseValueFunction: text => parseInt(text)
-
-                            onValueModified: newValue => {
-                                root.centerWidth = Math.round(newValue);
-                                root.saveConfig();
-                            }
-                        }
-
-                        SliderInput {
-                            Layout.fillWidth: true
-
-                            label: qsTr("Screen coverage")
-                            value: root.heightMult * 100
-                            from: 30
-                            to: 100
-                            stepSize: 5
-                            suffix: "%"
-                            validator: IntValidator { bottom: 30; top: 100 }
-                            formatValueFunction: val => Math.round(val).toString()
-                            parseValueFunction: text => parseInt(text)
-
-                            onValueModified: newValue => {
-                                root.heightMult = newValue / 100;
-                                root.saveConfig();
-                            }
-                        }
-
-                        SliderInput {
-                            Layout.fillWidth: true
-
-                            label: qsTr("Width-to-height ratio")
-                            value: root.ratio
-                            from: 1.0
-                            to: 2.5
-                            stepSize: 0.1
-                            decimals: 1
-                            validator: DoubleValidator { bottom: 1.0; top: 2.5; decimals: 1 }
-
-                            onValueModified: newValue => {
-                                root.ratio = newValue;
-                                root.saveConfig();
-                            }
-                        }
-                    }
-                }
             }
         }
     }

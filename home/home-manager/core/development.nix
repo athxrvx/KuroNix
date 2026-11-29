@@ -27,11 +27,12 @@
     rust-analyzer
     cmake
     ninja
-    jq
     nixfmt
 
     # Android dev
     android-studio
+    vscode
+    flutter
   ];
 
   imports = [

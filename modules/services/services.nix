@@ -17,24 +17,11 @@
   # instead of the iGPU. athena is a PRIME offload laptop, so point the
   # service at the discrete NVIDIA GPU explicitly. The NixOS module already
   # opens the nvidia device nodes in its sandbox and sets PrivateDevices=false.
-  services.ollama = {
-    enable = true;
-    package = pkgs.ollama-cuda;
-    environmentVariables = {
-      __NV_PRIME_RENDER_OFFLOAD = "1";
-      __GLX_VENDOR_LIBRARY_NAME = "nvidia";
-      CUDA_VISIBLE_DEVICES = "0";
-    };
-  };
 
   services.tailscale = {
     enable = true;
     openFirewall = true;
   };
-
-  # Keep the Ollama unit available for the shell's explicit Start/Stop switch,
-  # but leave it stopped at boot so CUDA does not wake the discrete GPU.
-  systemd.services.ollama.wantedBy = lib.mkForce [ ];
 
   # Let the logged-in desktop user control only the Ollama unit through the
   # sidebar. No other privileged systemd service actions are granted here.

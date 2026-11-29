@@ -28,14 +28,6 @@ ColumnLayout {
         Layout.preferredHeight: 1
     }
 
-    MaterialIcon {
-        Layout.alignment: Qt.AlignHCenter
-        Layout.bottomMargin: Appearance.spacing.sm
-        text: "lock"
-        color: Colours.palette.m3primary
-        font.pointSize: Appearance.font.size.titleLarge
-    }
-
     // ── Clock ──────────────────────────────────────────────────────────────────
     Item {
         Layout.fillWidth: true
@@ -268,18 +260,11 @@ ColumnLayout {
 
         Behavior on implicitHeight { Anim {} }
 
-        // Caps lock / layout indicator
+        // Caps lock indicator
         StyledText {
             id: stateMessage
 
-            readonly property string msg: {
-                let layoutName = (Niri.kbLayoutFull ?? Niri.kbLayout);
-                if (root.isCapsLock)
-                    return qsTr("Caps lock ON · Layout: %1").arg(layoutName);
-                if (Niri.kbLayout !== Niri.defaultKbLayout)
-                    return qsTr("Layout: %1").arg(layoutName);
-                return "";
-            }
+            readonly property string msg: root.isCapsLock ? qsTr("Caps lock ON") : ""
 
             property bool shouldBeVisible
 

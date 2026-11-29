@@ -18,7 +18,7 @@ WlSessionLockSurface {
     // Floating panel geometry — narrow vertical card
     readonly property real panelScale: Math.min(1, (root.screen?.height ?? 1080) / 1080)
     readonly property int panelWidth: Math.round(420 * panelScale)
-    readonly property int panelHeight: Math.round(460 * panelScale)
+    readonly property int panelHeight: Math.round(380 * panelScale)
     readonly property int panelRadius: Appearance.rounding.large * 1.5
 
     color: "transparent"
@@ -296,6 +296,8 @@ WlSessionLockSurface {
 
             anchors.fill: parent
             anchors.margins: Appearance.padding.xl
+            anchors.topMargin: Appearance.padding.md
+            anchors.bottomMargin: Appearance.padding.md
 
             lock: root
             opacity: 0

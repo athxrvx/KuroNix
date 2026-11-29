@@ -60,10 +60,10 @@ in
   boot.loader.efi.canTouchEfiVariables = true;
   boot.kernelPackages = pkgs.linuxPackages_latest;
   # Use the existing swap partition to resume hibernated sessions.
-  boot.initrd.luks.devices."luks-5b8facdc-515d-447d-96e7-c348bc719633".device = "/dev/disk/by-uuid/5b8facdc-515d-447d-96e7-c348bc719633";
+  boot.initrd.luks.devices."luks-cd3a68de-2e64-46db-85dc-624560a90735".device = "/dev/disk/by-uuid/cd3a68de-2e64-46db-85dc-624560a90735";
   # Resume must point at the unlocked mapper, matching swapDevices in
   # hardware-configuration.nix, rather than the raw LUKS container.
-  boot.resumeDevice = "/dev/mapper/luks-5b8facdc-515d-447d-96e7-c348bc719633";
+  boot.resumeDevice = "/dev/mapper/luks-cd3a68de-2e64-46db-85dc-624560a90735";
   # Fallback boot entry on the stable kernel, for when a new kernel breaks
   # the NVIDIA module. Pick "lts" in the boot menu.
   specialisation.lts.configuration = {
@@ -132,7 +132,6 @@ in
   environment.systemPackages = with pkgs; [
     papirus-icon-theme
     bibata-cursors
-    ollama-cuda
   ];
   environment.sessionVariables = {
     XCURSOR_THEME = "Bibata-Modern-Ice";
