@@ -172,10 +172,10 @@ in
       "inode/directory" = [ "org.gnome.Nautilus.desktop" ];
       "text/plain" = [ "org.gnome.TextEditor.desktop" ];
       "application/pdf" = [ "org.gnome.Papers.desktop" ];
-      "text/html" = [ "firefox.desktop" ];
-      "application/xhtml+xml" = [ "firefox.desktop" ];
-      "x-scheme-handler/http" = [ "firefox.desktop" ];
-      "x-scheme-handler/https" = [ "firefox.desktop" ];
+      "text/html" = [ "brave.desktop" ];
+      "application/xhtml+xml" = [ "brave.desktop" ];
+      "x-scheme-handler/http" = [ "brave.desktop" ];
+      "x-scheme-handler/https" = [ "brave.desktop" ];
       "x-scheme-handler/codex" = [ "chatgpt.desktop" ];
     };
   };

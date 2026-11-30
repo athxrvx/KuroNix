@@ -68,6 +68,7 @@ in
     }
 
     spawn-at-startup "xwayland-satellite"
+    spawn-at-startup "nautilus --gapplication-service"
     spawn-at-startup "${pkgs.bash}/bin/bash" "-lc" "${pkgs.systemd}/bin/systemctl --user import-environment PATH WAYLAND_DISPLAY DISPLAY XDG_CURRENT_DESKTOP XDG_SESSION_TYPE XDG_SESSION_DESKTOP && ${pkgs.systemd}/bin/systemctl --user start kuro-shell.service kuro-idle.service cliphist-watch-text.service cliphist-watch-image.service"
 
     binds {

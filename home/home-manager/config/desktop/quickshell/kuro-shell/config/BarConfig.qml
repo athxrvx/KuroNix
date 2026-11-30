@@ -84,6 +84,10 @@ JsonObject {
         property int windowContextWidth: 250
         property bool activeTrail: false
         property bool pagerActive: true
+        // "shapes" (upstream Caelestia material shapes), "text" or "icons"
+        property string displayType: "shapes"
+        // Multiplier applied to the shape indicator size (active, occupied, empty)
+        property real shapeScale: 0.9
         property string label: "◦" // ""
         // Keep the glyph alone: trailing whitespace shifts the visible dot
         // away from the center even though the text box is centered.

@@ -31,7 +31,6 @@
 
     # Android dev
     android-studio
-    vscode
     flutter
   ];
 

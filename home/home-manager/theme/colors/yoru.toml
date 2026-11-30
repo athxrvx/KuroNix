@@ -1,0 +1,55 @@
+
+name = "Yoru"
+mode = "dark"
+
+accent = "#587DA5"
+selection = "#2F3030"
+muted = "#929999"
+
+# Backgrounds
+background = "#111212"
+dark_background = "#1B1C1C"
+darker_background = "#0B0C0C"
+lighter_background = "#292A2A"
+
+# Foregrounds
+foreground = "#E5E6E6"
+dark_foreground = "#929999"
+light_foreground = "#F5F6F6"
+bright_foreground = "#FFFFFF"
+
+# Standard colors
+red = "#DC6465"
+yellow = "#DC9279"
+orange = "#E49B82"
+green = "#75AD86"
+cyan = "#6BAAB9"
+blue = "#6C98C8"
+magenta = "#B687D8"
+brown = "#A98764"
+
+# Bright colors
+bright_red = "#E36B6C"
+bright_yellow = "#E49B82"
+bright_green = "#7BB68D"
+bright_cyan = "#72B3C2"
+bright_blue = "#73A0D0"
+bright_magenta = "#C191E3"
+
+# Cursor and links
+cursor = "#73A0D0"
+cursor_text = "#111212"
+url = "#73A0D0"
+inactive_border = "#202222"
+
+# Semantic colors
+accent_text = "#FFFFFF"
+selection_foreground = "#F5F6F6"
+active_border_color = "#587DA5"
+
+# Tabs
+active_tab_background = "#587DA5"
+tab_active_foreground = "#FFFFFF"
+tab_inactive_background = "#1B1C1C"
+tab_inactive_foreground = "#929999"
+
