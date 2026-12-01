@@ -38,6 +38,10 @@ Item {
 
     property int shape: MaterialShape.Circle
     property color color: "black"
+    // Draw the shape as an outline instead of a filled shape.
+    property bool hollow: false
+    // Stroke width in the 100x100 path coordinate space.
+    property real strokeWidth: 14
     property real implicitSize: 0
     property int animationDuration: 350
     property int animationEasing: Easing.InOutCubic
@@ -140,8 +144,9 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: root.color
-            strokeColor: "transparent"
+            fillColor: root.hollow ? "transparent" : root.color
+            strokeColor: root.hollow ? root.color : "transparent"
+            strokeWidth: root.hollow ? root.strokeWidth : 0
 
             PathSvg {
                 id: svgFirst
@@ -162,8 +167,9 @@ Item {
         preferredRendererType: Shape.CurveRenderer
 
         ShapePath {
-            fillColor: root.color
-            strokeColor: "transparent"
+            fillColor: root.hollow ? "transparent" : root.color
+            strokeColor: root.hollow ? root.color : "transparent"
+            strokeWidth: root.hollow ? root.strokeWidth : 0
 
             PathSvg {
                 id: svgSecond

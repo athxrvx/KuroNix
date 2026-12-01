@@ -19,24 +19,40 @@ Item {
     onOccupiedChanged: buildPills()
 
     function buildPills() {
+        if (!occupied)
+            return;
+
         let count = 0;
-        const start = groupOffset;
-        const end = start + Config.bar.workspaces.shown;
-        for (const [ws, occ] of Object.entries(occupied)) {
-            if (ws > start && ws <= end && occ) {
-                if (!occupied[ws - 1]) {
-                    if (pills[count])
-                        pills[count].start = ws;
-                    else
-                        pills.push(pillComp.createObject(root, {
-                            start: ws
-                        }));
-                    count++;
+        const first = groupOffset + 1;
+        const last = groupOffset + Config.bar.workspaces.shown;
+        let runStart = -1;
+
+        // Only consider workspaces in the visible group. A run that continues
+        // from the previous group must still start at this group's first
+        // workspace, otherwise `pills[count - 1]` is undefined and this
+        // function throws before any pill is built (no background on startup).
+        for (let ws = first; ws <= last; ws++) {
+            const wsOccupied = !!occupied[ws];
+
+            if (wsOccupied && runStart < 0)
+                runStart = ws;
+
+            if (runStart >= 0 && (!wsOccupied || ws === last)) {
+                const runEnd = wsOccupied ? ws : ws - 1;
+                if (pills[count]) {
+                    pills[count].start = runStart;
+                    pills[count].end = runEnd;
+                } else {
+                    pills.push(pillComp.createObject(root, {
+                        start: runStart,
+                        end: runEnd
+                    }));
                 }
-                if (!occupied[ws + 1])
-                    pills[count - 1].end = ws;
+                count++;
+                runStart = -1;
             }
         }
+
         if (pills.length > count)
             pills.splice(count, pills.length - count).forEach(p => p.destroy());
     }

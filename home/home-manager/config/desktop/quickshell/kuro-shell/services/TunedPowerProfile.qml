@@ -10,10 +10,17 @@ Singleton {
 
     property bool available: false
     property string current: ""
+    property string tunedProfile: ""
     property var profiles: []
     property bool applying: false
     property string error: ""
     property bool refreshPending: false
+
+    // TuneD profile from modules/power/laptop.nix. PPD only advertises the
+    // three standard profiles, so this one is driven through tuned-adm.
+    readonly property string turboOption: "turbo-cool"
+    readonly property string turboProfile: "turbo"
+    readonly property bool turboActive: tunedProfile === turboProfile || current === turboProfile
 
     property string busDest: "org.freedesktop.UPower.PowerProfiles"
     property string busPath: "/org/freedesktop/UPower/PowerProfiles"
@@ -27,17 +34,27 @@ Singleton {
         readProc.running = true;
     }
 
+    function isSupported(profile: string): bool {
+        return available && (profile === turboOption || profiles.includes(profile));
+    }
+
+    function isCurrent(profile: string): bool {
+        return profile === turboOption ? turboActive : !turboActive && current === profile;
+    }
+
     function set(profile: string): void {
-        if (!available || !profiles.includes(profile) || setProc.running || profile === current)
+        if (!isSupported(profile) || setProc.running || isCurrent(profile))
             return;
+
+        const turbo = profile === turboOption;
         error = "";
         applying = true;
-        setProc.command = ["busctl", "set-property", busDest, busPath, busIface, "ActiveProfile", "s", profile];
+        setProc.command = turbo ? ["tuned-adm", "profile", turboProfile] : ["busctl", "set-property", busDest, busPath, busIface, "ActiveProfile", "s", profile];
         setProc.running = true;
     }
 
     function pretty(profile: string): string {
-        return ({ "power-saver": qsTr("Power saver"), "balanced": qsTr("Balanced"), "performance": qsTr("Performance") })[profile] ?? profile;
+        return ({ "power-saver": qsTr("Power saver"), "balanced": qsTr("Balanced"), "performance": qsTr("Performance"), "turbo-cool": qsTr("Turbo cool") })[profile] ?? profile;
     }
 
     readonly property string readScript: [
@@ -50,6 +67,9 @@ Singleton {
         '[ -n "$current" ] || exit 1',
         'echo "$dest|$path|$iface"',
         'echo "$current"',
+        // Active TuneD profile (custom profiles like turbo are reported as
+        // "unknown" by tuned-ppd, so read it straight from TuneD).
+        'echo "$(cat /etc/tuned/active_profile 2>/dev/null | head -n 1)"',
         'busctl get-property "$dest" "$path" "$iface" Profiles 2>/dev/null | grep -oE \'"Profile" s "[^"]+"\' | sed -nE \'s/^"Profile" s "([^"]+)"$/\\1/p\''
     ].join("\n")
 
@@ -62,6 +82,7 @@ Singleton {
                 if (lines.length < 3 || !lines[1]) {
                     root.available = false;
                     root.current = "";
+                    root.tunedProfile = "";
                     root.profiles = [];
                     return;
                 }
@@ -74,7 +95,8 @@ Singleton {
                 }
 
                 root.current = lines[1];
-                root.profiles = [...new Set(lines.slice(2).filter(profile => profile.length > 0))];
+                root.tunedProfile = (lines[2] ?? "").trim();
+                root.profiles = [...new Set(lines.slice(3).filter(profile => profile.length > 0))];
                 root.available = root.profiles.length > 0;
             }
         }

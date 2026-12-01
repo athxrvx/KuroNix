@@ -13,7 +13,7 @@ ColumnLayout {
     id: root
 
     spacing: 0
-    // Keep enough room for all three power-profile labels, including Performance.
+    // Keep enough room for all four power-profile labels in the 2x2 grid.
     width: Math.max(320, Config.bar.sizes.batteryWidth)
 
     readonly property var battery: UPower.displayDevice
@@ -214,9 +214,11 @@ ColumnLayout {
             }
         }
 
-        RowLayout {
+        GridLayout {
             Layout.fillWidth: true
-            spacing: Appearance.spacing.xs
+            columns: 2
+            rowSpacing: Appearance.spacing.xs
+            columnSpacing: Appearance.spacing.xs
 
             ProfileChoice {
                 Layout.fillWidth: true
@@ -237,6 +239,13 @@ ColumnLayout {
                 profile: "performance"
                 icon: "rocket_launch"
                 label: qsTr("Performance")
+            }
+
+            ProfileChoice {
+                Layout.fillWidth: true
+                profile: "turbo-cool"
+                icon: "mode_fan"
+                label: qsTr("Turbo cool")
             }
         }
 
@@ -327,8 +336,8 @@ ColumnLayout {
         required property string profile
         required property string icon
         required property string label
-        readonly property bool selected: TunedPowerProfile.current === profile
-        readonly property bool available: TunedPowerProfile.available && TunedPowerProfile.profiles.includes(profile)
+        readonly property bool selected: TunedPowerProfile.isCurrent(profile)
+        readonly property bool available: TunedPowerProfile.isSupported(profile)
 
         implicitHeight: choiceLayout.implicitHeight + Appearance.padding.xs * 2
         radius: Appearance.rounding.normal

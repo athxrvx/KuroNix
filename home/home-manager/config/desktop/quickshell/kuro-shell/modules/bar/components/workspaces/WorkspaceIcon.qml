@@ -13,6 +13,9 @@ Item {
     required property var workspace
     property bool popupActive: (Niri.wsContextAnchor === root) || (Niri.wsContextAnchor === workspace) || (Niri.wsContextType === "workspaces")
     readonly property bool active: workspace.activeWsId === workspace.ws
+    // Empty, unfocused workspaces render as a dim hollow ring instead of a
+    // filled dot (shapes display mode).
+    readonly property bool hollowDot: !active && !workspace.isOccupied
     readonly property bool defaultDot: !active && (workspace.isOccupied
         ? Config.bar.workspaces.occupiedLabel.trim() === ""
         : Config.bar.workspaces.label.trim() === "◦")
@@ -85,7 +88,9 @@ Item {
                 MaterialShape {
                     implicitSize: Config.bar.sizes.innerWidth - Appearance.padding.xs * 2
 
+                    hollow: root.hollowDot
                     color: root.fgColour
+                    opacity: root.hollowDot ? 0.6 : 1.0
                     scale: (root.active ? 2 / 3 : workspace.isOccupied ? 1 / 3 : 1 / 4) * (Config.bar.workspaces.shapeScale ?? 1)
 
                     animationDuration: Appearance.anim.durations.expressiveDefaultSpatial * Appearance.anim.durations.scale
