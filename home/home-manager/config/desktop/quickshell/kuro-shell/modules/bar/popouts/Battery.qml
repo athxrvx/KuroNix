@@ -13,8 +13,8 @@ ColumnLayout {
     id: root
 
     spacing: 0
-    // Keep enough room for all four power-profile labels in the 2x2 grid.
-    width: Math.max(320, Config.bar.sizes.batteryWidth)
+    // Icon-only 2x2 profile grid, so cap the width to keep it compact.
+    width: Math.min(Config.bar.sizes.batteryWidth, 220)
 
     readonly property var battery: UPower.displayDevice
     property string powerDrawValue: "—"
@@ -224,28 +224,24 @@ ColumnLayout {
                 Layout.fillWidth: true
                 profile: "power-saver"
                 icon: "energy_savings_leaf"
-                label: qsTr("Saver")
             }
 
             ProfileChoice {
                 Layout.fillWidth: true
                 profile: "balanced"
                 icon: "balance"
-                label: qsTr("Balanced")
             }
 
             ProfileChoice {
                 Layout.fillWidth: true
                 profile: "performance"
                 icon: "rocket_launch"
-                label: qsTr("Performance")
             }
 
             ProfileChoice {
                 Layout.fillWidth: true
                 profile: "turbo-cool"
                 icon: "mode_fan"
-                label: qsTr("Turbo cool")
             }
         }
 
@@ -335,7 +331,6 @@ ColumnLayout {
         id: choice
         required property string profile
         required property string icon
-        required property string label
         readonly property bool selected: TunedPowerProfile.isCurrent(profile)
         readonly property bool available: TunedPowerProfile.isSupported(profile)
 
@@ -348,22 +343,13 @@ ColumnLayout {
             id: choiceLayout
             anchors.fill: parent
             anchors.margins: Appearance.padding.xs
-            spacing: Appearance.padding.xs / 2
+            spacing: 0
 
             MaterialIcon {
                 Layout.alignment: Qt.AlignHCenter
                 text: choice.icon
                 color: choice.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
                 font.pointSize: Appearance.font.size.titleMedium
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: choice.label
-                color: choice.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
-                font.pointSize: Appearance.font.size.labelSmall
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
             }
         }
 

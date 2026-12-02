@@ -26,7 +26,8 @@ in
     ../../modules/system/network.nix
     ../../modules/optimizations/optimize.nix
     ../../modules/power/laptop.nix
-    ../../modules/gaming/steam.nix
+    ../../modules/gaming/gaming.nix
+    ./kernel.nix
   ];
 
   services.flatpak.enable = true;

@@ -1,8 +1,76 @@
 { config, pkgs, ... }:
 let
   qs = "${pkgs.quickshell}/bin/qs";
+  niri = "${pkgs.niri}/bin/niri";
+  jq = "${pkgs.jq}/bin/jq";
+  notifySend = "${pkgs.libnotify}/bin/notify-send";
+
+  # Small bash helpers for the extra layout binds below.
+  niriMonocle = pkgs.writeShellScriptBin "niri-monocle" ''
+    set -euo pipefail
+
+    info=$(${niri} msg --json focused-window)
+    if [[ -z $info || $info == null ]]; then
+      exit 0
+    fi
+
+    id=$(${jq} -r '.id' <<<"$info")
+    is_floating=$(${jq} -r '.is_floating' <<<"$info")
+
+    if [[ $is_floating == true ]]; then
+      ${niri} msg action move-window-to-tiling
+      ${niri} msg action maximize-column
+      exit 0
+    fi
+
+    ws_id=$(${jq} -r '.workspace_id' <<<"$info")
+    col_idx=$(${jq} -r '.layout.pos_in_scrolling_layout[0]' <<<"$info")
+    rows=$(${niri} msg --json windows | ${jq} --argjson ws "$ws_id" --argjson col "$col_idx" \
+      '[.[] | select(.workspace_id == $ws and .is_floating == false and .layout.pos_in_scrolling_layout[0] == $col)] | length')
+
+    if [[ $rows -gt 1 ]]; then
+      ${niri} msg action consume-or-expel-window-left --id "$id"
+    fi
+
+    ${niri} msg action maximize-column
+  '';
+
+  niriVerticalTile = pkgs.writeShellScriptBin "niri-vertical-tile" ''
+    set -euo pipefail
+    exec ${niri} msg action consume-or-expel-window-right
+  '';
+
+  niriUnstackAll = pkgs.writeShellScriptBin "niri-unstack-all" ''
+    set -euo pipefail
+
+    ws_id=$(${niri} msg --json workspaces | ${jq} -r '.[] | select(.is_focused) | .id')
+    ${niri} msg --json windows | ${jq} -r --argjson ws "$ws_id" \
+      '.[] | select(.workspace_id == $ws and .is_floating == false) | select(.layout.pos_in_scrolling_layout[1] > 1) | .id' |
+      while read -r id; do
+        ${niri} msg action consume-or-expel-window-right --id "$id"
+      done
+  '';
+
+  niriWindowDetails = pkgs.writeShellScriptBin "niri-window-details" ''
+    set -euo pipefail
+
+    info=$(${niri} msg --json focused-window)
+    if [[ -z $info || $info == null ]]; then
+      ${notifySend} "Window details" "No focused window"
+      exit 0
+    fi
+
+    title=$(${jq} -r '.title' <<<"$info")
+    app_id=$(${jq} -r '.app_id' <<<"$info")
+    win_id=$(${jq} -r '.id' <<<"$info")
+    pid=$(${jq} -r '.pid' <<<"$info")
+
+    ${notifySend} "$title" "appid: $app_id\n(winid: $win_id  pid: $pid)" -t 8000
+  '';
 in
 {
+  home.packages = [ niriMonocle niriVerticalTile niriUnstackAll niriWindowDetails ];
+
   xdg.configFile."niri/config.kdl".text = ''
     // Kuro: Niri scrollable tiling desktop.
     // Kuro Shell is installed by Home Manager and controlled through its IPC.
@@ -131,6 +199,12 @@ in
         Super+F { maximize-column; }
         Super+Shift+F { fullscreen-window; }
         Super+C { center-column; }
+
+        // Extra layout helpers (installed from ./bin).
+        Super+M repeat=false hotkey-overlay-title="Monocle" { spawn "niri-monocle"; }
+        Super+N repeat=false hotkey-overlay-title="Vertical tile toggle" { spawn "niri-vertical-tile"; }
+        Super+Shift+U repeat=false hotkey-overlay-title="Unstack all windows" { spawn "niri-unstack-all"; }
+        Super+Shift+I repeat=false hotkey-overlay-title="Window details" { spawn "niri-window-details"; }
 
         // Workspaces
         Super+Page_Down { focus-workspace-down; }

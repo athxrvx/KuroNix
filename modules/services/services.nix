@@ -7,16 +7,18 @@
   services.earlyoom.enable = true;
   services.fstrim.enable = true; # weekly NVMe TRIM
   services.fwupd.enable = true; # firmware/BIOS updates
-  zramSwap.enable = true;
-
+  zramSwap = {
+    enable = true;
+    algorithm = "zstd";
+    memoryPercent = 50;
+    priority = 100;
+  };
+  services.irqbalance.enable = true;
   services.portmaster.enable = true;
   services.upower.enable = true;
 
   programs.gpu-screen-recorder.enable = true;
-  # Local LLM server. Use the CUDA build so Ollama runs on the RTX 4050
-  # instead of the iGPU. athena is a PRIME offload laptop, so point the
-  # service at the discrete NVIDIA GPU explicitly. The NixOS module already
-  # opens the nvidia device nodes in its sandbox and sets PrivateDevices=false.
+
 
   services.tailscale = {
     enable = true;
