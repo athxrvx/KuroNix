@@ -5,6 +5,7 @@ import Quickshell.Io
 import QtQuick
 
 // TuneD's tuned-ppd compatibility service exposes the standard PPD D-Bus API.
+// The profiles it offers map to the TuneD profiles in modules/power/laptop.nix.
 Singleton {
     id: root
 
@@ -27,9 +28,18 @@ Singleton {
         readProc.running = true;
     }
 
+    function isSupported(profile: string): bool {
+        return available && profiles.includes(profile);
+    }
+
+    function isCurrent(profile: string): bool {
+        return current === profile;
+    }
+
     function set(profile: string): void {
-        if (!available || !profiles.includes(profile) || setProc.running || profile === current)
+        if (!isSupported(profile) || setProc.running || isCurrent(profile))
             return;
+
         error = "";
         applying = true;
         setProc.command = ["busctl", "set-property", busDest, busPath, busIface, "ActiveProfile", "s", profile];
@@ -59,7 +69,7 @@ Singleton {
         stdout: StdioCollector {
             onStreamFinished: {
                 const lines = text.trim().split("\n");
-                if (lines.length < 3 || !lines[1]) {
+                if (lines.length < 2 || !lines[1]) {
                     root.available = false;
                     root.current = "";
                     root.profiles = [];

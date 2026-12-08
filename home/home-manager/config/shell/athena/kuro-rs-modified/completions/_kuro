@@ -1,0 +1,114 @@
+#compdef kuro
+
+_kuro() {
+  local -a commands profiles
+  commands=(
+    'sync:Build and activate NixOS and Home Manager'
+    'switch:Build and activate the NixOS system'
+    's:Build and activate the NixOS system'
+    'boot:Prepare the boot generation without switching'
+    'bt:Prepare the boot generation without switching'
+    'test:Activate temporarily until reboot'
+    'build:Build the system closure without activation'
+    'b:Build the system closure without activation'
+    'home:Build and activate Home Manager only'
+    'validate:Validate the configuration'
+    'check:Validate the configuration'
+    'status:Inspect current system and configuration state'
+    'generations:Browse generations'
+    'gen:Browse generations'
+    'rollback:Restore an existing system generation'
+    'rb:Restore an existing system generation'
+    'cleanup:Remove old generations and garbage collect'
+    'clean:Remove old generations and garbage collect'
+    'update:Update flake inputs'
+    'pull:Update flake inputs'
+    'history:Browse previous transactions'
+    'logs:Inspect stored transaction logs'
+    'log:Inspect stored transaction logs'
+    'shell:Enter a temporary package environment'
+    'run:Run a package without installing it'
+    'fhs:Enter an FHS-compatible environment'
+    'menu:Open the interactive Command Center'
+    'search:Search Nixpkgs'
+    'doctor:Check the local setup and dependencies'
+    'info:Show flake and tool information'
+    'path:Print the detected flake directory'
+    'edit:Open the flake or a file in it'
+    'gc:Collect unreachable store paths'
+    'jump:Switch Home Manager generation'
+    'profile:List available profiles'
+    'pr:List available profiles'
+    'completions:Print shell completions'
+    'help:Show help'
+  )
+  profiles=(athena)
+
+  _arguments -C \
+    '(-n --dry-run)'{-n,--dry-run}'[preview without applying changes]' \
+    '(-v --verbose)'{-v,--verbose}'[show commands as they run]' \
+    '(-q --quiet)'{-q,--quiet}'[suppress non-essential output]' \
+    '(-y --yes)'{-y,--yes}'[confirm eligible prompts automatically]' \
+    '--json[machine-readable output]' \
+    '--keep-going[continue independent safe operations]' \
+    '--no-banner[hide the application banner]' \
+    '--no-color[disable terminal colours]' \
+    '(-f --flake)'{-f,--flake}'[use a specific flake directory]:directory:_directories' \
+    '(-p --profile)'{-p,--profile}'[select a NixOS profile]:profile:($profiles)' \
+    '--user[Home Manager username]:user:_users' \
+    '(-h --help)'{-h,--help}'[show help]' \
+    '(-V --version)'{-V,--version}'[show version]' \
+    '1:command:->command' \
+    '*::arg:->args'
+
+  case $state in
+    command)
+      _describe -t commands 'kuro command' commands
+      ;;
+    args)
+      case $words[1] in
+        sync|switch|s|boot|bt|test|build|b|home)
+          _describe -t profiles 'profile' profiles
+          ;;
+        generations|gen)
+          _arguments '1:generation type:(system home all)' '--details[inspect a generation]:id:' '-d[inspect a generation]:id:'
+          ;;
+        rollback|rb)
+          _message 'generation number'
+          ;;
+        cleanup|clean)
+          _arguments '--keep[number of generations to keep]:count:' '-k[number of generations to keep]:count:' '--system[system generations only]' '--home[Home Manager generations only]'
+          ;;
+        gc)
+          _values 'scope' --system
+          ;;
+        update|pull)
+          _message 'flake input name'
+          ;;
+        history)
+          _arguments '--details[inspect a transaction]:id:' '-d[inspect a transaction]:id:' '--limit[maximum entries]:count:' '-l[maximum entries]:count:'
+          ;;
+        logs|log)
+          _arguments '1:transaction id:' '--phase[show a phase log]:phase:' '-p[show a phase log]:phase:' '--follow[follow the log]' '-f[follow the log]'
+          ;;
+        shell|try)
+          _message 'package name'
+          ;;
+        run)
+          _message 'package name'
+          ;;
+        jump)
+          _values 'option' --pick
+          ;;
+        completions)
+          _values 'shell' zsh fish
+          ;;
+        edit)
+          _files
+          ;;
+      esac
+      ;;
+  esac
+}
+
+_kuro "$@"

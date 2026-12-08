@@ -13,6 +13,7 @@
     python3
     rustc
     cargo
+    clippy
 
     # Search, inspection, and codebase analysis.
     ripgrep
@@ -28,11 +29,6 @@
     cmake
     ninja
     nixfmt
-
-    # Android dev
-    android-studio
-    vscode
-    flutter
   ];
 
   imports = [

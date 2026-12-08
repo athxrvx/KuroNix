@@ -59,8 +59,10 @@ StyledRect {
 
     Colouriser {
         source: root.mask
-        sourceColor: Colours.palette.m3onSurface
-        colorizationColor: Colours.palette.m3onPrimary
+        // Active workspace foreground follows the palette background colour.
+        sourceColor: Colours.palette.m3background
+        colorizationColor: Colours.palette.m3background
+        brightness: 0
 
         x: 0
         y: -root.offset

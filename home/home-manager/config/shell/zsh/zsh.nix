@@ -3,7 +3,8 @@
   # Declarative PATH + zsh locations (no hand-written zshenv). These were
   # previously set in the imperative kuro/zshenv; Kuro's plugins and theme
   # resolve everything through ZSH_CONFIG_HOME / ZSH_CACHE_DIR.
-  home.sessionPath = [ 
+  home.sessionPath = [
+    "${config.home.homeDirectory}/.cargo/bin"
     "${config.xdg.configHome}/zsh/bin"
   ];
   home.sessionVariables = {

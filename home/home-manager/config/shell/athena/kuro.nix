@@ -3,7 +3,7 @@ let
   lib = pkgs.lib;
   kuro = pkgs.stdenv.mkDerivation {
     pname = "kuro";
-    version = "2.0.0";
+    version = "2.1.0";
     src = ./kuro-rs;
     nativeBuildInputs = [ pkgs.rustc pkgs.makeWrapper ];
     buildPhase = ''
@@ -24,6 +24,7 @@ let
       wrapProgram $out/bin/kuro --prefix PATH : ${lib.makeBinPath [
         pkgs.nix
         pkgs.nixos-rebuild
+        pkgs.git
         pkgs.libnotify
         pkgs.coreutils
         pkgs.systemd

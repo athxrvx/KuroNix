@@ -4,6 +4,7 @@ import qs.components
 import qs.components.controls
 import qs.services
 import qs.config
+import Quickshell
 import Quickshell.Services.UPower
 import Quickshell.Io
 import QtQuick
@@ -12,9 +13,8 @@ import QtQuick.Layouts
 ColumnLayout {
     id: root
 
-    spacing: 0
-    // Keep enough room for all three power-profile labels, including Performance.
-    width: Math.max(320, Config.bar.sizes.batteryWidth)
+    spacing: Appearance.spacing.sm
+    implicitWidth: Math.min(Config.bar.sizes.batteryWidth, 380)
 
     readonly property var battery: UPower.displayDevice
     property string powerDrawValue: "—"
@@ -42,14 +42,6 @@ ColumnLayout {
         if (minutes > 0)
             return qsTr("%1m").arg(minutes);
         return qsTr("<1m");
-    }
-
-    function batteryIcon(): string {
-        if (!battery.isLaptopBattery)
-            return "battery_unknown";
-        if (discharging)
-            return `battery_${Math.max(0, Math.min(6, Math.floor(battery.percentage * 7)))}_bar`;
-        return battery.percentage >= 0.99 ? "battery_charging_full" : "battery_charging_80";
     }
 
     function refreshPowerDraw(): void {
@@ -91,7 +83,6 @@ ColumnLayout {
         }
     }
 
-
     Process {
         id: powerSampler
         command: ["sh", "-c", root.powerReadScript]
@@ -120,134 +111,174 @@ ColumnLayout {
 
     Component.onCompleted: refreshPowerDraw()
 
-    RowLayout {
+    ColumnLayout {
         Layout.fillWidth: true
         Layout.topMargin: Appearance.padding.xs
-        Layout.bottomMargin: Appearance.spacing.sm
         spacing: Appearance.spacing.md
 
-        MaterialIcon {
-            text: root.batteryIcon()
-            font.pointSize: Appearance.font.size.titleMedium
-            color: Colours.palette.m3primary
-        }
-
+        // Battery state.
         ColumnLayout {
-            Layout.fillWidth: true
             spacing: 0
 
             StyledText {
-                Layout.fillWidth: true
                 text: qsTr("Battery")
                 color: Colours.palette.m3onSurfaceVariant
-                font.pointSize: Appearance.font.size.labelLarge
+                font.pointSize: Appearance.font.size.labelMedium
             }
 
-            RowLayout {
-                spacing: Appearance.spacing.xs
-
-                StyledText {
-                    text: root.battery.isLaptopBattery ? `${Math.round(root.battery.percentage * 100)}%` : "—"
-                    font.pointSize: Appearance.font.size.titleMedium
-                    font.weight: 600
-                }
+            StyledText {
+                text: root.battery.isLaptopBattery ? `${Math.round(root.battery.percentage * 100)}%` : "—"
+                font.family: Appearance.font.family.mono
+                font.pointSize: Appearance.font.size.titleMedium
+                font.weight: 600
             }
-        }
-    }
-
-    RowLayout {
-        Layout.fillWidth: true
-        Layout.bottomMargin: Appearance.spacing.md
-        spacing: Appearance.spacing.md
-
-        Metric {
-            Layout.fillWidth: true
-            icon: "schedule"
-            title: root.discharging ? qsTr("Remaining") : qsTr("Until charged")
-            value: root.discharging
-                ? root.formatSeconds(root.battery.timeToEmpty, "—")
-                : root.formatSeconds(root.battery.timeToFull, "—")
         }
 
         Rectangle {
-            Layout.fillHeight: true
-            implicitWidth: 1
+            Layout.fillWidth: true
+            implicitHeight: 1
             color: Colours.palette.m3outlineVariant
         }
 
-        Metric {
-            Layout.fillWidth: true
-            icon: "bolt"
-            title: qsTr("Power draw")
-            value: root.powerDrawValue
-        }
-    }
-
-    ColumnLayout {
-        Layout.fillWidth: true
-        Layout.topMargin: Appearance.spacing.md
-        spacing: Appearance.spacing.sm
-
         RowLayout {
             Layout.fillWidth: true
-            spacing: Appearance.spacing.sm
+            spacing: Appearance.spacing.lg
 
-            MaterialIcon {
-                text: "tune"
-                color: Colours.palette.m3onSurfaceVariant
+            Metric {
+                Layout.fillWidth: true
+                title: qsTr("Power draw")
+                value: root.powerDrawValue
             }
 
-            ColumnLayout {
-                Layout.fillWidth: true
-                spacing: 0
+            Rectangle {
+                Layout.fillHeight: true
+                implicitWidth: 1
+                color: Colours.palette.m3outlineVariant
+            }
 
-                StyledText {
+            Metric {
+                Layout.fillWidth: true
+                title: root.discharging ? qsTr("Remaining") : qsTr("Until charged")
+                value: root.discharging
+                    ? root.formatSeconds(root.battery.timeToEmpty, "—")
+                    : root.formatSeconds(root.battery.timeToFull, "—")
+            }
+        }
+
+        // Power profile picker; TuneD is the authority, Ohman syncs into it.
+        StyledRect {
+            Layout.fillWidth: true
+            Layout.topMargin: Appearance.spacing.xs
+            implicitHeight: 50
+            radius: Appearance.rounding.large
+            color: Qt.alpha(Colours.palette.m3onSurface, 0.05)
+
+            // Selection highlight slides between the three slots.
+            StyledRect {
+                id: highlight
+
+                readonly property int index: ["power-saver", "balanced", "performance"].indexOf(TunedPowerProfile.current)
+                readonly property real cellWidth: Math.max(0, (modes.width - modes.spacing * 2) / 3)
+
+                visible: index >= 0
+                x: modes.x + index * (cellWidth + modes.spacing)
+                y: modes.y
+                width: cellWidth
+                height: modes.height
+                radius: Appearance.rounding.normal
+                color: Qt.alpha(Colours.palette.m3onSurface, 0.18)
+
+                Behavior on x {
+                    Anim {}
+                }
+            }
+
+            RowLayout {
+                id: modes
+
+                anchors.fill: parent
+                anchors.margins: Appearance.padding.xs
+                spacing: Appearance.spacing.sm
+
+                ProfileChoice {
                     Layout.fillWidth: true
-                    text: qsTr("Power profile")
-                    font.weight: 500
+                    profile: "power-saver"
+                    icon: "energy_savings_leaf"
+                }
+
+                ProfileChoice {
+                    Layout.fillWidth: true
+                    profile: "balanced"
+                    icon: "balance"
+                }
+
+                ProfileChoice {
+                    Layout.fillWidth: true
+                    profile: "performance"
+                    icon: "rocket_launch"
                 }
             }
 
             StyledBusyIndicator {
+                anchors.centerIn: parent
                 running: TunedPowerProfile.applying
                 visible: running
             }
         }
 
+        // Ohman is the mode authority; this just opens it.
         RowLayout {
             Layout.fillWidth: true
-            spacing: Appearance.spacing.xs
+            Layout.topMargin: Appearance.spacing.xs
+            spacing: Appearance.spacing.sm
 
-            ProfileChoice {
-                Layout.fillWidth: true
-                profile: "power-saver"
-                icon: "energy_savings_leaf"
-                label: qsTr("Saver")
+            Rectangle {
+                implicitWidth: 6
+                implicitHeight: 6
+                rotation: 45
+                color: Colours.palette.m3primary
             }
 
-            ProfileChoice {
-                Layout.fillWidth: true
-                profile: "balanced"
-                icon: "balance"
-                label: qsTr("Balanced")
+            StyledText {
+                text: "OMEN"
+                color: Colours.palette.m3onSurfaceVariant
+                font.family: Appearance.font.family.mono
+                font.pointSize: Appearance.font.size.labelMedium
+                font.letterSpacing: 1.5
             }
 
-            ProfileChoice {
+            Item {
                 Layout.fillWidth: true
-                profile: "performance"
-                icon: "rocket_launch"
-                label: qsTr("Performance")
+            }
+
+            StyledRect {
+                implicitWidth: 26
+                implicitHeight: 26
+                radius: Appearance.rounding.normal
+                color: Colours.palette.m3surfaceContainerHigh
+
+                MaterialIcon {
+                    anchors.centerIn: parent
+                    text: "open_in_new"
+                    color: Colours.palette.m3onSurfaceVariant
+                    font.pointSize: Appearance.font.size.bodySmall
+                }
+
+                StateLayer {
+                    radius: Appearance.rounding.normal
+                    onClicked: Quickshell.execDetached(["ohman"])
+                }
             }
         }
+    }
 
-        StyledText {
-            Layout.fillWidth: true
-            visible: !!TunedPowerProfile.error
-            text: TunedPowerProfile.error
-            color: Colours.palette.m3error
-            font.pointSize: Appearance.font.size.bodySmall
-            wrapMode: Text.Wrap
-        }
+    StyledText {
+        Layout.fillWidth: true
+        visible: !!TunedPowerProfile.error
+        text: TunedPowerProfile.error
+        color: Colours.palette.m3error
+        font.pointSize: Appearance.font.size.bodySmall
+        wrapMode: Text.Wrap
     }
 
     Loader {
@@ -291,32 +322,22 @@ ColumnLayout {
     }
 
     component Metric: ColumnLayout {
-        required property string icon
         required property string title
         required property string value
 
         spacing: 0
 
-        RowLayout {
-            spacing: Appearance.spacing.xs
-
-            MaterialIcon {
-                text: parent.parent.icon
-                color: Colours.palette.m3onSurfaceVariant
-                font.pointSize: Appearance.font.size.bodySmall
-            }
-
-            StyledText {
-                text: parent.parent.title
-                color: Colours.palette.m3onSurfaceVariant
-                font.pointSize: Appearance.font.size.labelSmall
-                elide: Text.ElideRight
-            }
+        StyledText {
+            text: parent.title
+            color: Colours.palette.m3onSurfaceVariant
+            font.pointSize: Appearance.font.size.labelMedium
+            elide: Text.ElideRight
         }
 
         StyledText {
-            Layout.leftMargin: Appearance.font.size.bodySmall + Appearance.spacing.xs
             text: parent.value
+            font.family: Appearance.font.family.mono
+            font.pointSize: Appearance.font.size.bodyLarge
             font.weight: 500
             elide: Text.ElideRight
         }
@@ -326,36 +347,19 @@ ColumnLayout {
         id: choice
         required property string profile
         required property string icon
-        required property string label
-        readonly property bool selected: TunedPowerProfile.current === profile
-        readonly property bool available: TunedPowerProfile.available && TunedPowerProfile.profiles.includes(profile)
+        readonly property bool selected: TunedPowerProfile.isCurrent(profile)
+        readonly property bool available: TunedPowerProfile.isSupported(profile)
 
-        implicitHeight: choiceLayout.implicitHeight + Appearance.padding.xs * 2
+        implicitWidth: 46
+        implicitHeight: 40
         radius: Appearance.rounding.normal
-        color: selected ? Colours.palette.m3primaryContainer : "transparent"
-        opacity: available ? 1 : 0.55
+        opacity: choice.available ? 1 : 0.55
 
-        ColumnLayout {
-            id: choiceLayout
-            anchors.fill: parent
-            anchors.margins: Appearance.padding.xs
-            spacing: Appearance.padding.xs / 2
-
-            MaterialIcon {
-                Layout.alignment: Qt.AlignHCenter
-                text: choice.icon
-                color: choice.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurfaceVariant
-                font.pointSize: Appearance.font.size.titleMedium
-            }
-
-            StyledText {
-                Layout.fillWidth: true
-                text: choice.label
-                color: choice.selected ? Colours.palette.m3onPrimaryContainer : Colours.palette.m3onSurface
-                font.pointSize: Appearance.font.size.labelSmall
-                horizontalAlignment: Text.AlignHCenter
-                elide: Text.ElideRight
-            }
+        MaterialIcon {
+            anchors.centerIn: parent
+            text: choice.icon
+            color: choice.selected ? Colours.palette.m3onSurface : Colours.palette.m3onSurfaceVariant
+            font.pointSize: Appearance.font.size.titleMedium
         }
 
         StateLayer {

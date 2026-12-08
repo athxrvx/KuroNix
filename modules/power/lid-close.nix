@@ -12,7 +12,7 @@ let
   '';
 in
 {
-  # ACPI handles lid close so Kuro is locked before the machine suspends.
+  # ACPI handles lid close so the sleep policy stays in one place.
   # Keep the ACPI lid device armed so opening the lid can wake the machine.
   services.udev.extraRules = ''
     SUBSYSTEM=="platform", KERNEL=="PNP0C0D:00", ATTR{power/wakeup}="enabled"
@@ -23,6 +23,12 @@ in
     HandleLidSwitchExternalPower = "ignore";
     HandleLidSwitchDocked = "ignore";
   };
+
+  # Lid close suspends immediately, then hibernates if the lid stays closed.
+  # systemd sets an RTC alarm and aborts the hibernate when the lid is opened
+  # early. No Kuro lock here: hibernate resumes through the LUKS prompt and
+  # the autologin session, so a Kuro lock would ask for a second password.
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "1min";
 
   services.acpid = {
     enable = true;
@@ -40,20 +46,16 @@ in
   };
 
   systemd.services.lid-close-suspend = {
-    description = "Lock Kuro and hibernate when the laptop lid closes";
+    description = "Suspend on lid close and hibernate after a one-minute delay";
     serviceConfig.Type = "oneshot";
     script = ''
       ${lidIsClosed}
       lid_is_closed || exit 0
-
-      if ! ${pkgs.systemd}/bin/systemctl --user --machine=atharva@.host start kuro-shell-lid-lock.service; then
-        echo "Kuro lock service failed; aborting lid-close hibernation" >&2
-        exit 1
-      fi
       ${pkgs.coreutils}/bin/sleep 1
 
-      # The lid may have been reopened while Kuro was locking.
-      lid_is_closed && ${pkgs.systemd}/bin/systemctl hibernate
+      # The lid may have been reopened while the service was starting.
+      lid_is_closed || exit 0
+      exec ${pkgs.systemd}/bin/systemctl --no-block suspend-then-hibernate
     '';
   };
 }

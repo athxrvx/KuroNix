@@ -3,31 +3,92 @@ let
   kuroShellFiles = pkgs.callPackage ./nix/default.nix { rev = "nix-config"; };
   kurogen = import ../../kuro/kurogen.nix { inherit pkgs; };
   kuroCapture = pkgs.writeShellScriptBin "kuro-capture" (builtins.readFile ../bin/capture);
-  kuroIdleLock = pkgs.writeShellScriptBin "kuro-idle-lock" ''
-    if ${pkgs.quickshell}/bin/qs -c shell ipc call idleInhibitor isEnabled 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx true; then
-      exit 0
-    fi
-    exec ${pkgs.quickshell}/bin/qs -c shell ipc call lock lock
+  # Idle policy. Plain `suspend` locks first because waking from it bypasses
+  # the LUKS prompt. Hibernation does not lock: resume already asks for LUKS
+  # and the display manager autologins, so a Kuro lock would ask twice.
+  kuroIdleAction = pkgs.writeShellScriptBin "kuro-idle-action" ''
+    set -eu
+
+    qs=${pkgs.quickshell}/bin/qs
+    brightness_state="''${XDG_CACHE_HOME:-$HOME/.cache}/kuro/idle-brightness"
+
+    inhibited() {
+      "$qs" -c shell ipc call idleInhibitor isEnabled 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx true
+    }
+
+    on_ac() {
+      local online
+      for online in /sys/class/power_supply/*/online; do
+        [ -r "$online" ] || continue
+        [ "$(${pkgs.coreutils}/bin/cat "$online")" = "1" ] && return 0
+      done
+      return 1
+    }
+
+    power_matches() {
+      if [ "$1" = "ac" ]; then
+        on_ac
+      else
+        ! on_ac
+      fi
+    }
+
+    case "''${1:-}" in
+      resume)
+        ${pkgs.niri}/bin/niri msg action power-on-monitors >/dev/null 2>&1 || true
+        if [ -r "$brightness_state" ]; then
+          value=$(${pkgs.coreutils}/bin/cat "$brightness_state")
+          ${pkgs.coreutils}/bin/rm -f "$brightness_state"
+          case "$value" in
+            *[!0-9.]*) ;;
+            *) [ -n "$value" ] && "$qs" -c shell ipc call brightness set "$value" >/dev/null 2>&1 || true ;;
+          esac
+        fi
+        ;;
+      battery|ac)
+        if ! power_matches "$1"; then
+          exit 0
+        fi
+        if inhibited; then
+          exit 0
+        fi
+        case "''${2:-}" in
+          dim)
+            ${pkgs.coreutils}/bin/mkdir -p "$(${pkgs.coreutils}/bin/dirname "$brightness_state")"
+            if [ ! -e "$brightness_state" ]; then
+              "$qs" -c shell ipc call brightness get >"$brightness_state" 2>/dev/null \
+                || ${pkgs.coreutils}/bin/rm -f "$brightness_state"
+            fi
+            "$qs" -c shell ipc call brightness set 20% >/dev/null 2>&1 || true
+            ;;
+          display-off)
+            ${pkgs.niri}/bin/niri msg action power-off-monitors >/dev/null 2>&1 || true
+            ;;
+          lock)
+            "$qs" -c shell ipc call lock lock >/dev/null 2>&1 || true
+            ;;
+          suspend)
+            exec ${pkgs.systemd}/bin/systemctl suspend
+            ;;
+        esac
+        ;;
+    esac
   '';
-  kuroIdleHibernate = pkgs.writeShellScriptBin "kuro-idle-hibernate" ''
-    if ${pkgs.quickshell}/bin/qs -c shell ipc call idleInhibitor isEnabled 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx true; then
-      exit 0
-    fi
-    exec ${pkgs.systemd}/bin/systemctl hibernate
-  '';
-  kuroIdleDisplayOff = pkgs.writeShellScriptBin "kuro-idle-display-off" ''
-    if ${pkgs.quickshell}/bin/qs -c shell ipc call idleInhibitor isEnabled 2>/dev/null | ${pkgs.gnugrep}/bin/grep -qx true; then
-      exit 0
-    fi
-    exec ${pkgs.niri}/bin/niri msg action power-off-monitors
-  '';
+  # Battery: dim 2m, display off 3m, lock 4m, suspend 5m.
+  # AC:       dim 5m, display off 6m, lock 7m, suspend 8m.
+  # Both schedules always run; each action exits when the power source does
+  # not match, so the timings follow the charger without restarting swayidle.
   kuroIdle = pkgs.writeShellScriptBin "kuro-idle" ''
     exec ${pkgs.swayidle}/bin/swayidle -w \
-      timeout 600 '${kuroIdleDisplayOff}/bin/kuro-idle-display-off' \
-      resume '${pkgs.niri}/bin/niri msg action power-on-monitors' \
-      timeout 900 '${kuroIdleLock}/bin/kuro-idle-lock' \
-      timeout 960 '${kuroIdleHibernate}/bin/kuro-idle-hibernate' \
-      before-sleep '${pkgs.quickshell}/bin/qs -c shell ipc call lock lock'
+      timeout 120 '${kuroIdleAction}/bin/kuro-idle-action battery dim' \
+      timeout 180 '${kuroIdleAction}/bin/kuro-idle-action battery display-off' \
+      timeout 240 '${kuroIdleAction}/bin/kuro-idle-action battery lock' \
+      timeout 300 '${kuroIdleAction}/bin/kuro-idle-action battery suspend' \
+      timeout 300 '${kuroIdleAction}/bin/kuro-idle-action ac dim' \
+      timeout 360 '${kuroIdleAction}/bin/kuro-idle-action ac display-off' \
+      timeout 420 '${kuroIdleAction}/bin/kuro-idle-action ac lock' \
+      timeout 480 '${kuroIdleAction}/bin/kuro-idle-action ac suspend' \
+      resume '${kuroIdleAction}/bin/kuro-idle-action resume'
   '';
 in
 {
@@ -106,7 +167,7 @@ in
 
   systemd.user.services.kuro-idle = {
     Unit = {
-      Description = "Kuro idle lock, display power, and hibernation";
+      Description = "Kuro idle dim, display power, lock, and suspend";
       PartOf = [ "graphical-session.target" ];
       After = [ "graphical-session.target" "kuro-shell.service" ];
     };
@@ -120,12 +181,4 @@ in
   };
 
   xdg.configFile."quickshell/shell".source = "${kuroShellFiles}/share/kuro-shell";
-
-  systemd.user.services.kuro-shell-lid-lock = {
-    Unit.Description = "Lock Kuro Shell before lid-close suspend";
-    Service = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.quickshell}/bin/qs -c shell ipc call lock lock";
-    };
-  };
 }
