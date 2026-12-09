@@ -16,6 +16,9 @@ in
       boot.lanzaboote = {
         enable = true;
         pkiBundle = "/var/lib/sbctl";
+        # Keep fewer signed UKIs around: less /boot usage and less signing work
+        # per rebuild, while still leaving several generations to roll back to.
+        configurationLimit = 5;
       };
     })
   ];

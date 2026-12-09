@@ -19,9 +19,17 @@ Item {
 
     focus: true
 
+    Component.onCompleted: clampTab()
+
     onVisibleChanged: {
-        if (visible)
+        if (visible) {
+            clampTab();
             forceActiveFocus();
+        }
+    }
+
+    function clampTab(): void {
+        root.state.currentTab = Math.max(0, Math.min(root.state.currentTab, tabs.count - 1));
     }
 
     Keys.onPressed: event => {
@@ -127,14 +135,8 @@ Item {
                         Layout.alignment: Qt.AlignTop
                     }
 
-                    Media {
-                        visibilities: root.visibilities
-                        active: root.state.currentTab === 1
-                        Layout.alignment: Qt.AlignTop
-                    }
-
                     Performance {
-                        active: root.state.currentTab === 2
+                        active: root.state.currentTab === 1
                         Layout.alignment: Qt.AlignTop
                     }
                 }

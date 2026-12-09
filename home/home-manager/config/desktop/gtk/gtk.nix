@@ -6,12 +6,6 @@ in
   home.packages = with pkgs; [
     papirus-icon-theme
     adw-gtk3
-    fira-sans
-    inter
-    nerd-fonts.jetbrains-mono
-    nerd-fonts.iosevka
-    nerd-fonts.caskaydia-cove
-    nerd-fonts.fira-code
     libsForQt5.qt5ct
     qt6Packages.qt6ct
   ];

@@ -28,7 +28,7 @@ in
   # systemd sets an RTC alarm and aborts the hibernate when the lid is opened
   # early. No Kuro lock here: hibernate resumes through the LUKS prompt and
   # the autologin session, so a Kuro lock would ask for a second password.
-  systemd.sleep.settings.Sleep.HibernateDelaySec = "1min";
+  systemd.sleep.settings.Sleep.HibernateDelaySec = "7min";
 
   services.acpid = {
     enable = true;
@@ -46,7 +46,7 @@ in
   };
 
   systemd.services.lid-close-suspend = {
-    description = "Suspend on lid close and hibernate after a one-minute delay";
+    description = "Suspend on lid close and hibernate after a seven-minute delay";
     serviceConfig.Type = "oneshot";
     script = ''
       ${lidIsClosed}

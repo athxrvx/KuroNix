@@ -6,29 +6,16 @@
     wget
     unzip
 
-    # CLI toolchains; Neovim is installed through programs.neovim below.
+    # gcc and python3 stay in the profile. The rest of the dev toolchain is
+    # provided by the flake devShell so it is not part of the system closure.
     gcc
-    gnumake
-    pkg-config
     python3
-    rustc
-    cargo
-    clippy
 
     # Search, inspection, and codebase analysis.
     ripgrep
     fd
     bat
     tokei
-
-    # Language servers and build tools.
-    gtk3
-    mesa-demos
-    clang-tools
-    rust-analyzer
-    cmake
-    ninja
-    nixfmt
   ];
 
   imports = [

@@ -29,8 +29,6 @@ in
     ../../modules/gaming/gaming.nix
   ];
 
-  services.flatpak.enable = true;
-
   # Locale, keymap and time (from the fresh install).
   i18n.defaultLocale = "en_IN";
   i18n.extraLocaleSettings = {
@@ -64,6 +62,11 @@ in
   # Resume must point at the unlocked mapper, matching swapDevices in
   # hardware-configuration.nix, rather than the raw LUKS container.
   boot.resumeDevice = "/dev/mapper/luks-c96e52a2-b4a1-48c1-b9b4-624da2b4e992";
+
+  # dm-crypt ignores discards by default, which makes the weekly fstrim a
+  # no-op on the encrypted root. Allow the root device to pass TRIM.
+  boot.initrd.luks.devices."luks-f0394064-8f46-4ce1-9bf5-dbc4bd28c1f5".allowDiscards = true;
+  fileSystems."/".options = [ "noatime" ];
   # Fallback boot entry on the stable kernel, for when a new kernel breaks
   # the NVIDIA module. Pick "lts" in the boot menu.
   specialisation.lts.configuration = {
@@ -108,7 +111,6 @@ in
   services.printing.enable = true;
   # KDE Connect needs its discovery and device-communication ports open.
   programs.kdeconnect.enable = true;
-  programs.brave.enable = true;
 
   # Podman/distrobox need /etc/containers/{registries.conf,policy.json,...}.
   # That whole block is only generated when this module is enabled — otherwise
@@ -130,7 +132,6 @@ in
   };
 
   environment.systemPackages = with pkgs; [
-    papirus-icon-theme
     bibata-cursors
   ];
   environment.sessionVariables = {
@@ -152,8 +153,10 @@ in
     package = pkgs.nix;
     settings = {
       experimental-features = [ "nix-command" "flakes" ];
-      substituters = [ "https://nix-community.cachix.org" ];
-      trusted-public-keys = [
+      # Keep the NixOS defaults (cache.nixos.org and its signing key) and add
+      # nix-community as an extra substituter instead of replacing them.
+      extra-substituters = [ "https://nix-community.cachix.org" ];
+      extra-trusted-public-keys = [
         "nix-community.cachix.org-1:mB9FSh9qf2dCimDSUo8Zy7bkq5CX+/rkCWyvRCYg3Fs="
       ];
     };

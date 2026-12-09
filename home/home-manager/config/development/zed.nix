@@ -46,8 +46,10 @@
 
       diagnostics.inline.enabled = true;
 
+      # nixd comes from the flake devShell; resolve it from PATH so it is not
+      # pulled into the permanent system closure.
       lsp.nix.binary = {
-        path = "${pkgs.nixd}/bin/nixd";
+        path = "nixd";
         arguments = [ ];
       };
 

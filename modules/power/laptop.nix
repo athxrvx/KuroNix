@@ -1,9 +1,9 @@
 { ... }:
 {
-  # Kernel sleep/hibernate and UPower are infrastructure, not competing
-  # governors. UPower is also required by tuned-ppd for battery detection.
+  # Kernel sleep/hibernate are infrastructure, not competing governors.
+  # UPower (required by tuned-ppd for battery detection) is enabled in
+  # modules/services/services.nix.
   powerManagement.enable = true;
-  services.upower.enable = true;
 
   services.tuned = {
     enable = true;

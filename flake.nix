@@ -50,5 +50,9 @@
         ];
       };
     };
+
+    devShells.${system} = import ./home/home-manager/envs {
+      pkgs = nixpkgs.legacyPackages.${system};
+    };
   };
 }

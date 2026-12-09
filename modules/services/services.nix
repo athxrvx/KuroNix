@@ -10,9 +10,13 @@
   zramSwap = {
     enable = true;
     algorithm = "zstd";
-    memoryPercent = 50;
+    # 16 GiB of RAM: keep more for the page cache and let the disk swap
+    # absorb the rest.
+    memoryPercent = 25;
     priority = 100;
   };
+  # Prefer swapping anonymous pages into zram over dropping file cache.
+  boot.kernel.sysctl."vm.swappiness" = 100;
   services.irqbalance.enable = true;
   services.portmaster.enable = true;
   services.upower.enable = true;

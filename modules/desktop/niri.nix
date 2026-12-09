@@ -53,7 +53,6 @@
   programs.gdk-pixbuf.modulePackages = [ pkgs.webp-pixbuf-loader ];
 
   environment.systemPackages = with pkgs; [
-    nautilus
     file-roller
     ffmpegthumbnailer
     poppler
@@ -67,6 +66,9 @@
     rubik
     material-symbols
     nerd-fonts.jetbrains-mono
+    nerd-fonts.iosevka
+    nerd-fonts.caskaydia-cove
+    nerd-fonts.fira-code
   ];
   fonts.fontDir.enable = true;
 
